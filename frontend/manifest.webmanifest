@@ -1,0 +1,14 @@
+{
+  "name":"FormSaathi AI - Civic Companion",
+  "short_name":"FormSaathi",
+  "description":"A voice-first guide to understanding public services in simple language.",
+  "start_url":"/",
+  "scope":"/",
+  "display":"standalone",
+  "background_color":"#f5f7fb",
+  "theme_color":"#101827",
+  "orientation":"any",
+  "lang":"en-IN",
+  "categories":["education","utilities","social"],
+  "icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

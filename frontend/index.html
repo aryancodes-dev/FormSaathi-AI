@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="color-scheme" content="light">
+<title>FormSaathi AI | Understand Public Services in Your Language</title>
+<meta name="description" content="FormSaathi AI is a voice-first civic guide that helps people understand public services, government schemes, forms, documents and next steps in simple language.">
+<meta name="keywords" content="voice assistant India, government scheme guide, public services, civic services, Bengali voice assistant, Hindi voice assistant, accessibility, FormSaathi AI">
+<meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1"><meta name="author" content="FormSaathi AI">
+<link rel="canonical" href="https://YOUR-DOMAIN.example/"><link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website"><meta property="og:title" content="FormSaathi AI — Public services, made simpler"><meta property="og:description" content="Speak naturally. Understand public services and government processes in simpler language."><meta property="og:site_name" content="FormSaathi AI"><meta property="og:url" content="https://YOUR-DOMAIN.example/">
+<meta name="twitter:card" content="summary"><meta name="twitter:title" content="FormSaathi AI"><meta name="twitter:description" content="A voice-first civic guide for public services."><meta name="geo.region" content="IN-WB"><meta name="geo.placename" content="West Bengal, India">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"FormSaathi AI","applicationCategory":"UtilitiesApplication","operatingSystem":"Web","description":"A voice-first prototype that explains public services, government scheme processes and document instructions in simple language.","inLanguage":["en","hi","bn"],"offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">F<span>+</span></div><div><b>FormSaathi</b><small>AI civic companion</small></div></div>
+    <button class="new-chat" id="newChat">＋ New conversation</button>
+    <div class="side-label">QUICK START</div>
+    <button class="quick" data-prompt="Help me understand a government scheme">◈ Understand a scheme</button>
+    <button class="quick" data-prompt="I need help with a scholarship">⌁ Scholarship guidance</button>
+    <button class="quick" data-prompt="Explain a government form to me">▤ Explain a form</button>
+    <button class="quick" data-prompt="How do I find an old age pension?">♡ Pension guidance</button>
+    <div class="side-note"><div class="shield">✓</div><b>Your safety matters</b><p>Never share OTPs, passwords, Aadhaar numbers or bank details in chat.</p></div>
+    <div class="side-bottom"><span class="dot"></span> Demo mode · Guidance only</div>
+  </aside>
+  <main class="main" id="main">
+    <header class="topbar"><button class="mobile-menu" id="menuBtn">☰</button><div class="top-title">FormSaathi AI <span class="live">● DEMO</span></div><select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिन्दी</option><option value="bn">বাংলা</option></select></header>
+    <section class="welcome" id="welcome">
+      <div class="eyebrow"><span class="spark">✦</span> YOUR CIVIC COMPANION</div>
+      <h1>Government services,<br><em>made simpler.</em></h1>
+      <p class="welcome-copy">Tell me what you need help with. I'll explain schemes, forms and next steps in easy language—one step at a time.</p>
+      <div class="suggestions">
+        <button class="suggestion" data-prompt="Help me understand Lakshmir Bhandar"><span class="s-icon">₹</span><div><b>Understand a scheme</b><small>Benefits, eligibility & how to begin</small></div><span class="arrow">↗</span></button>
+        <button class="suggestion" data-prompt="I need help finding a scholarship"><span class="s-icon">✦</span><div><b>Find scholarship guidance</b><small>Know what to check and prepare</small></div><span class="arrow">↗</span></button>
+        <button class="suggestion" data-prompt="Explain a government notice in simple words"><span class="s-icon">▤</span><div><b>Understand a document</b><small>Plain-language explanations</small></div><span class="arrow">↗</span></button>
+        <button class="suggestion" data-prompt="Tell me how to check pension eligibility"><span class="s-icon">♡</span><div><b>Explore pension guidance</b><small>Start with the right information</small></div><span class="arrow">↗</span></button>
+      </div>
+    </section>
+    <section class="chat" id="chat" aria-live="polite"></section>
+    <div class="composer-wrap">
+      <div class="voice-status" id="voiceStatus">Try speaking or type below. Voice features depend on browser support.</div>
+      <form class="composer" id="form"><textarea id="message" rows="1" placeholder="Ask about a scheme, form, or public service…"></textarea><button class="mic" type="button" id="mic" title="Speak" aria-label="Speak">⌁</button><button class="send" type="submit" aria-label="Send">↑</button></form>
+      <div class="fineprint">FormSaathi provides guidance, not official decisions. Verify current details through government sources.</div>
+    </div>
+  </main>
+</div>
+<script src="app.js"></script>
+</body></html>

@@ -1,0 +1,13 @@
+# FormSaathi AI
+
+> FormSaathi AI is a prototype voice-first guide for understanding Indian public services, government schemes, forms and document instructions in simpler language.
+
+## Key information
+- Audience: people who need accessible explanations of civic and public services.
+- Languages in prototype UI: English, Hindi, Bengali.
+- Product status: prototype with illustrative/demo responses; not an official government service.
+- It does not verify eligibility, submit applications, or replace official information.
+- Users should never provide OTPs, passwords, Aadhaar numbers, or bank credentials.
+
+## Primary page
+- https://YOUR-DOMAIN.example/
