@@ -1,13 +1,19 @@
 # FormSaathi AI
 
-> FormSaathi AI is a prototype voice-first guide for understanding Indian public services, government schemes, forms and document instructions in simpler language.
+FormSaathi AI is an independent civic information assistant. It offers multilingual informational guidance for Indian government/public services, forms, and application steps.
 
-## Key information
-- Audience: people who need accessible explanations of civic and public services.
-- Languages in prototype UI: English, Hindi, Bengali.
-- Product status: prototype with illustrative/demo responses; not an official government service.
-- It does not verify eligibility, submit applications, or replace official information.
-- Users should never provide OTPs, passwords, Aadhaar numbers, or bank credentials.
 
-## Primary page
-- https://YOUR-DOMAIN.example/
+## Truth and scope
+
+- Uses a local Ollama model on the host computer in this Docker build.
+- Attempts live web discovery; search can fail or return non-authoritative results.
+- Search links/snippets are not independently verified. Automated government-domain labeling is hostname-based only.
+- Gives preliminary explanations, not official eligibility decisions.
+- Does not authenticate with government accounts, submit applications, approve benefits, or track application status.
+- Do not send Aadhaar, OTP, passwords, PINs, bank details, or sensitive documents.
+- Not affiliated with any government body.
+
+## Main page
+
+- /: assistant chat
+- /privacy.html: data handling and limitations

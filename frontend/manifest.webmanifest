@@ -1,14 +1,18 @@
 {
-  "name":"FormSaathi AI - Civic Companion",
-  "short_name":"FormSaathi",
-  "description":"A voice-first guide to understanding public services in simple language.",
-  "start_url":"/",
-  "scope":"/",
-  "display":"standalone",
-  "background_color":"#f5f7fb",
-  "theme_color":"#101827",
-  "orientation":"any",
-  "lang":"en-IN",
-  "categories":["education","utilities","social"],
-  "icons":[{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+  "id": "/",
+  "name": "FormSaathi AI — Civic Services Assistant",
+  "short_name": "FormSaathi",
+  "description": "Accessible, multilingual guidance for Indian public services and government forms.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0c1120",
+  "theme_color": "#10172a",
+  "categories": ["education", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
 }
