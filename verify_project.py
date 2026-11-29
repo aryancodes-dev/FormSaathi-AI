@@ -21,6 +21,8 @@ if not (root / 'backend/app.py').exists(): errors.append('Original local backend
 if not (root / 'backend/Dockerfile').exists() or not (root / 'docker-compose.yml').exists(): errors.append('Local Docker files missing')
 if config.get('main') != 'worker.js': errors.append('Wrangler main entry must be worker.js')
 if config.get('ai', {}).get('binding') != 'AI': errors.append('Workers AI binding must be named AI')
+if '@cf/google/gemma-4-26b-a4b-it' not in worker: errors.append('Worker must use current Gemma 4 model ID')
+if '@cf/meta/llama-3.1-8b-instruct' in worker: errors.append('Deprecated Llama 3.1 model ID remains in Worker')
 assets = config.get('assets', {})
 if assets.get('directory') != './frontend' or assets.get('binding') != 'ASSETS': errors.append('Static asset binding configuration is incorrect')
 if not assets.get('run_worker_first'): errors.append('Worker API/SEO routes must run Worker first')

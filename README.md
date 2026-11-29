@@ -23,7 +23,7 @@ This repository is configured for Cloudflare Workers, including static frontend 
 - `POST /api/search` — best-effort search discovery; JSON body: `{ "query": "..." }`.
 - `/robots.txt` and `/sitemap.xml` — host-specific generated crawler files.
 
-The cloud AI model currently configured is `@cf/meta/llama-3.1-8b-instruct` through Cloudflare Workers AI. Availability and free usage quotas are controlled by Cloudflare and may change. If quota is unavailable, the app reports an error instead of fabricating a response.
+The cloud AI model currently configured is `@cf/google/gemma-4-26b-a4b-it` through Cloudflare Workers AI. Availability and free usage quotas are controlled by Cloudflare and may change. If quota is unavailable, the app reports an error instead of fabricating a response.
 
 
 ## Live search and source accuracy

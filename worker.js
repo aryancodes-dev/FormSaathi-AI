@@ -1,5 +1,5 @@
 /** FormSaathi AI Cloudflare Worker: static assets + Cloudflare Workers AI. */
-const MODEL = '@cf/meta/llama-3.1-8b-instruct';
+const MODEL = '@cf/google/gemma-4-26b-a4b-it';
 const MAX_BODY_BYTES = 16 * 1024;
 const RATE = { chat: 5, search: 20, windowMs: 60_000 };
 // Per-isolate best-effort rate limiter. It is intentionally not described as a
@@ -109,7 +109,7 @@ async function handleApi(request, env, path) {
       if (typeof answer !== 'string' || !answer.trim()) throw new Error('Empty model response');
       return json({ answer: answer.trim(), sources, ai_model: MODEL, live_search_attempted: useWeb, search_success: sources.length > 0, demo_mode: false });
     } catch (e) {
-      console.error('Workers AI inference failed:', e?.name || 'Error');
+      console.error('Workers AI inference failed:', { model: MODEL, name: e?.name || 'Error', message: String(e?.message || e).slice(0, 400), status: e?.status, code: e?.code });
       return json({ detail: 'Cloud AI is temporarily unavailable or its free quota is exhausted. Please retry later. No demo response was substituted.' }, 503);
     }
   }
