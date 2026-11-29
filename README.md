@@ -1,94 +1,72 @@
-# FormSaathi AI — reviewed, no canned answers
+# FormSaathi AI — Cloud-ready civic guidance PWA
 
-A self-hosted civic-information helper. It runs a real local language model (Ollama) and attempts live web search. It does **not** use hardcoded demo replies. If AI is unavailable, it displays an error instead of faking an answer.
-
-
-## Reality / scope
-
-**Implemented in this ZIP:**
-- Real local inference via Ollama; default `gemma3:4b` model pulled at first startup.
-- Search attempt for each chat question (DuckDuckGo HTML; may be blocked, empty, or non-authoritative).
-- Source links shown as search results. Official-domain status is a hostname classification only, not proof that content is correct/current.
-- Preliminary scheme/eligibility reasoning based on model plus supplied evidence. It is not an official decision or verification.
-- Multilingual text prompting; browser-dependent speech-to-text and speech playback.
-- PWA manifest, install prompt in supported browsers, app icons, service worker for the shell, offline fallback, and responsive UI.
-- Chat is not persisted to a server or local storage by this build.
-
-**Not implemented (not faked):**
-- Government portal authentication, application submission, payment, approval, application-status tracking, or official eligibility decisions.
-- A curated, versioned government scheme database or guaranteed real-time official-source validation.
-- Cloud-hosted AI endpoint. Local AI is run on the machine hosting Docker; this is not an AI service hosted for your phone.
-- Play Store-ready Android APK/AAB. The web app is PWA-installable; Android store packaging is a separate step below.
-
-Do not enter Aadhaar numbers, OTPs, passwords, bank account numbers, PINs, or sensitive documents in chat. AI output may be wrong. Confirm scheme conditions on official portals.
-
-## Start on Windows (Docker Desktop)
-1. Install Docker Desktop: https://www.docker.com/products/docker-desktop/
-2. Start Docker Desktop and wait for it to be ready.
-3. Extract this folder and double-click `start_windows.bat`.
-4. First start downloads Docker images and the model (several GB; may take a while).
-5. Open **http://localhost:8080**.
-
-Alternative: in this folder, run `docker compose up --build`. Wait for `model-setup` to finish. Health/status is at `http://localhost:8080/api/health`.
-Stop with `docker compose down`. Preserve the model by not adding `-v`; `docker compose down -v` removes model storage.
-
-## PWA install
-
-- Local install testing: open `http://localhost:8080` in a supported Chromium browser. Chrome/Edge on desktop show the install control when installability criteria are met; on Android Chrome use menu **Install app** / **Add to Home screen** if offered.
-- A PWA for public use requires a public HTTPS website. `localhost` is installable for development but is not a public deployment.
-- Service worker caches the static app shell only. It does not cache chat/API responses and offline chat will not work.
-- To deploy publicly, host the frontend and API on HTTPS, configure a secure reverse proxy, authentication/rate limiting, privacy notice, monitoring and appropriate AI/search policies. The included compose ports are bound to loopback to reduce accidental exposure. The sample nginx route is intended for local use.
-
-## Play Store path (PWA -> Android)
-
-The PWA itself can be installed by users in Chrome. To distribute through Google Play, package the HTTPS-hosted PWA as a Trusted Web Activity (TWA) using Bubblewrap after the website is live:
-
-1. Deploy the PWA to an HTTPS domain you control.
-2. Install Node.js LTS and Android Studio/Android SDK on your build machine.
-3. Install Bubblewrap: `npm install -g @bubblewrap/cli`.
-4. Run `bubblewrap init --manifest https://YOUR_DOMAIN/manifest.webmanifest` and follow the prompts using your app identity and signing key.
-5. Build an Android App Bundle using Bubblewrap's generated project (`bubblewrap build`). Keep your signing key backed up securely.
-6. Host `/.well-known/assetlinks.json` with the Digital Asset Links values generated for your signed app; verify the TWA association.
-7. Test the signed AAB on real Android devices and complete Play Console policy, privacy, target SDK, data-safety, and store-listing requirements before submission.
-
-This is a deployment checklist, not a prebuilt or verified Play Store package. Do not upload until testing and Play requirements are complete.
+FormSaathi AI is an independent, multilingual informational helper for Indian government/public services, forms, and scheme guidance. It is **not affiliated with a government** and does not log in to government accounts, submit forms, pay fees, approve benefits, or track applications.
 
 
-## Browser voice support
+## Cloud deployment (recommended)
+This repository is configured for Cloudflare Workers, including static frontend assets and a Worker API. Your personal computer does not need to stay on after deployment.
 
-Speech recognition is provided by the browser and may depend on browser version, language availability, microphone permission, and network/provider services. Speech synthesis uses the device/browser voices. If unavailable, use text chat.
+### Deploy from the Cloudflare Git setup screen
+1. Connect the GitHub repository.
+2. Use the repository root as the project root.
+3. **Build command:** leave blank.
+4. **Deploy command:** `npx wrangler deploy`.
+5. **Preview command:** leave blank.
+6. Keep Preview builds disabled for the first deployment.
+7. Keep Cloudflare Access disabled because the app is intended to be public.
+8. Deploy. The root `wrangler.jsonc` config provides the `AI` binding, Worker entry, static asset directory, and API routing.
 
 
-## Developer checks
+## Cloud endpoints
+- `GET /api/health` — Worker and AI-binding configuration status (does not prove an inference test succeeded).
+- `POST /api/chat` — AI response; JSON body: `{ "message": "...", "language": "English", "history": [], "use_web": true }`.
+- `POST /api/search` — best-effort search discovery; JSON body: `{ "query": "..." }`.
+- `/robots.txt` and `/sitemap.xml` — host-specific generated crawler files.
 
-Run Python syntax check:
+The cloud AI model currently configured is `@cf/meta/llama-3.1-8b-instruct` through Cloudflare Workers AI. Availability and free usage quotas are controlled by Cloudflare and may change. If quota is unavailable, the app reports an error instead of fabricating a response.
 
+
+## Live search and source accuracy
+Live search is best-effort DuckDuckGo HTML discovery. It can fail, return incomplete snippets, or show non-authoritative pages. The `official_domain` flag only checks the hostname against government-domain patterns; it is **not proof** that a source is authentic, current, or relevant. Confirm scheme rules on official portals.
+
+
+## Privacy
+Questions and recent chat context are sent to Cloudflare Workers AI for inference. If live search is enabled, the question is also sent to DuckDuckGo. The app does not persist chats in its own database or browser storage. Provider-side processing/retention is governed by their terms. Do not share Aadhaar, OTP, passwords, PINs, bank details, or sensitive documents. See `frontend/privacy.html`.
+
+
+## Security limits
+The Worker has request validation, a request-size cap, same-origin checks, response security headers, and a **best-effort per-isolate in-memory rate limit**. This rate limit is not global or durable. For a broader public launch, add/enable stronger edge abuse controls (e.g. WAF/Turnstile), monitoring, a support contact, incident handling, and a privacy/legal review.
+
+
+## PWA
+- Installable PWA with manifest and icons.
+- Static app shell can be cached for offline viewing.
+- Offline chat is unavailable because AI/API requests require network connectivity.
+- HTTPS is provided by Cloudflare on the deployed URL.
+
+
+## Optional local Docker version
+The original local FastAPI/Ollama backend and Docker Compose files remain for local development only. They are not used by the Cloudflare Worker deployment. To run locally, install Docker Desktop, then use `docker compose up --build` from the repository root and open `http://localhost:8080`. Local model download may require several GB of disk and memory; the cloud deployment does not need Ollama.
+
+
+## Static checks
+Run:
 ```bash
-python -m py_compile backend/app.py
-```
-
-Check JavaScript syntax with Node if installed:
-
-```bash
+node --check worker.js
 node --check frontend/app.js
 node --check frontend/sw.js
+python verify_project.py
 ```
+These checks are static and do not replace live cloud testing.
 
-Check Compose configuration:
 
-```bash
-docker compose config
-```
+## SEO
+The Worker generates a host-specific sitemap and robots file after deployment, so no placeholder domain is required. Metadata and crawler files do not guarantee search rankings or AI-search inclusion.
 
-These static checks do not replace a live Docker/model/web-search integration test.
 
-## Service endpoints (local)
-- Web: `http://localhost:8080`
-- API health: `http://localhost:8080/api/health`
-- Ollama is bound to loopback on port 11434.
+## Play Store path
+The PWA can be installed from a compatible browser. A Play Store release requires separate TWA/AAB packaging, Digital Asset Links, signing-key management, policy/data-safety review, and device testing. It is not included in this ZIP.
 
-## SEO deployment reminder
-`frontend/sitemap.xml` contains a domain placeholder. Replace it with the real HTTPS host before publishing. SEO metadata and crawler files do not guarantee ranking or AI search visibility.
 
 ## License
-MIT (review third-party components and applicable service policies before redistribution).
+MIT; review third-party components and service policies before redistribution.

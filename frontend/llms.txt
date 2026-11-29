@@ -1,19 +1,21 @@
 # FormSaathi AI
 
-FormSaathi AI is an independent civic information assistant. It offers multilingual informational guidance for Indian government/public services, forms, and application steps.
+FormSaathi AI is an independent informational assistant for Indian public services, government schemes, and application forms. It provides multilingual guidance and may show search discovery links.
 
 
 ## Truth and scope
 
-- Uses a local Ollama model on the host computer in this Docker build.
-- Attempts live web discovery; search can fail or return non-authoritative results.
-- Search links/snippets are not independently verified. Automated government-domain labeling is hostname-based only.
-- Gives preliminary explanations, not official eligibility decisions.
-- Does not authenticate with government accounts, submit applications, approve benefits, or track application status.
+- Cloud deployment uses Cloudflare Workers AI. Model availability and free usage quotas are subject to Cloudflare limits and can change.
+- Live search is best-effort discovery through DuckDuckGo HTML and can fail, be incomplete, or return non-authoritative sources.
+- Government-domain classification is a hostname check only. It is not a verification of the page or its contents.
+- Eligibility explanations are preliminary. Government authorities make official decisions.
+- The app cannot log into government accounts, submit applications, pay fees, approve benefits, or track application status.
+- Chat content is sent to Cloudflare Workers AI when the user submits a question and, when search is enabled, the query is sent to DuckDuckGo. Review provider policies before sharing information.
 - Do not send Aadhaar, OTP, passwords, PINs, bank details, or sensitive documents.
-- Not affiliated with any government body.
+- FormSaathi AI is not affiliated with any government body.
+
 
 ## Main page
 
-- /: assistant chat
-- /privacy.html: data handling and limitations
+- /: civic assistant
+- /privacy.html: privacy and limitations
