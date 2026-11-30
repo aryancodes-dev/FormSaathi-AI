@@ -70,3 +70,9 @@ The PWA can be installed from a compatible browser. A Play Store release require
 
 ## License
 MIT; review third-party components and service policies before redistribution.
+
+## Frontend/backend connection
+
+GitHub Pages serves the repository-root static files. The frontend explicitly calls the Cloudflare Worker API (`https://formsaathi-ai.aryankumarshah05.workers.dev`). The Worker includes an allow-list for the GitHub Pages origin and handles CORS preflight requests. The `frontend/` folder is the asset directory configured for Cloudflare; root frontend copies are for GitHub Pages.
+
+After updating, deploy the Worker and publish the GitHub Pages files. The health endpoint checks configuration, not successful AI inference.

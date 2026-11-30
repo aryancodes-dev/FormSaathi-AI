@@ -80,8 +80,31 @@ function cleanHistory(history) {
   return history.slice(-8).filter(x => x && (x.role === 'user' || x.role === 'assistant') && typeof x.content === 'string')
     .map(x => ({ role: x.role, content: x.content.slice(0, 1200) }));
 }
+const ALLOWED_ORIGINS = new Set([
+  'https://aryancodes-dev.github.io',
+  'https://formsaathi-ai.aryankumarshah05.workers.dev',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:8080',
+  'http://127.0.0.1:8080'
+]);
+function corsHeaders(origin) {
+  const headers = {
+    'access-control-allow-methods': 'GET, POST, OPTIONS',
+    'access-control-allow-headers': 'Content-Type, Accept',
+    'access-control-max-age': '86400',
+    'vary': 'Origin'
+  };
+  if (origin && ALLOWED_ORIGINS.has(origin)) headers['access-control-allow-origin'] = origin;
+  return headers;
+}
+function withCors(response, origin) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders(origin))) headers.set(key, value);
+  return new Response(response.body, {status: response.status, statusText: response.statusText, headers});
+}
 async function handleApi(request, env, path) {
-  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'allow': 'GET, POST, OPTIONS' } });
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request.headers.get('origin')) });
   if (path === '/api/health' && request.method === 'GET') return json({ status: 'ok', ai: env.AI ? 'configured' : 'unavailable', model: MODEL, live_search: 'best_effort', cloud: true });
   if (path === '/api/search' && request.method === 'POST') {
     if (!limiter(`search:${clientKey(request)}`, RATE.search)) return json({ detail: 'Search rate limit reached. Wait a minute and retry.' }, 429);
@@ -120,8 +143,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
       const origin = request.headers.get('origin');
-      if (origin && origin !== url.origin) return json({ detail: 'Cross-origin request blocked.' }, 403);
-      return securityHeaders(await handleApi(request, env, url.pathname));
+      if (origin && !ALLOWED_ORIGINS.has(origin)) return withCors(json({ detail: 'Cross-origin request blocked.' }, 403), origin);
+      return withCors(securityHeaders(await handleApi(request, env, url.pathname)), origin);
     }
     if (url.pathname === '/robots.txt') return new Response(`User-agent: *\nDisallow: /api/\nSitemap: https://${url.host}/sitemap.xml\n`, { headers: { 'content-type': 'text/plain; charset=utf-8' } });
     if (url.pathname === '/sitemap.xml') return new Response(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://${url.host}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url></urlset>`, { headers: { 'content-type': 'application/xml; charset=utf-8' } });
