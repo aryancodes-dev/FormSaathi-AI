@@ -1,2 +1,3 @@
 User-agent: *
 Disallow: /api/
+Sitemap: https://aryancodes-dev.github.io/formsaathi-ai/sitemap.xml
