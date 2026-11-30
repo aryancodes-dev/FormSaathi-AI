@@ -2,9 +2,16 @@
 
 ## Included in this archive
 - `wrangler.jsonc`: Worker entry, static frontend assets, Workers AI binding, API routes, dynamic robots/sitemap routes, observability.
-- `worker.js`: same-origin API, Cloudflare AI chat, best-effort search, validation, basic ephemeral throttling, security headers.
+- `worker.js`: Cloudflare AI chat, best-effort search, validation, basic ephemeral throttling, security headers, and CORS for the GitHub Pages frontend.
 - `frontend/`: static installable PWA.
 
+
+## Frontend / API connection
+- Frontend now sends chat and health requests to `https://formsaathi-ai.aryankumarshah05.workers.dev`.
+- Worker allows CORS from `https://aryancodes-dev.github.io`.
+- Markdown headings, bold text, lists, links, and inline code are rendered as readable elements.
+- Empty list items and the noisy no-search-results warning are removed from the chat UI.
+- Service worker cache was bumped to v3 so clients can refresh updated frontend assets.
 
 ## Deploy from Cloudflare's Git integration
 1. Select this GitHub repository and the root directory.

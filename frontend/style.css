@@ -101,3 +101,5 @@ button,select,.prompt,.install,.sendrow button{min-height:42px}
   .chat{min-height:420px}
   .messages{max-height:48vh}
 }
+/* FormSaathi response formatting */
+.bubble.assistant p{margin:0 0 10px}.bubble.assistant p:last-child{margin-bottom:0}.bubble.assistant h3,.bubble.assistant h4,.bubble.assistant h5{margin:12px 0 7px;line-height:1.4;font-weight:700}.bubble.assistant h3{font-size:15px}.bubble.assistant h4{font-size:14px}.bubble.assistant h5{font-size:13px}.bubble.assistant ul,.bubble.assistant ol{margin:5px 0 11px;padding-left:23px}.bubble.assistant li{padding:2px 0}.bubble.assistant strong{font-weight:700;color:#f3f7ff}.bubble.assistant em{font-style:italic}.bubble.assistant a{color:#a9c1ff;text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.bubble.assistant code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:rgba(255,255,255,.07);border-radius:5px;padding:2px 5px;font-size:.94em}
