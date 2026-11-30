@@ -1,14 +1,1 @@
-{
-  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/schema.json",
-  "name": "formsaathi-ai",
-  "main": "worker.js",
-  "compatibility_date": "2026-11-28",
-  "workers_dev": true,
-  "ai": { "binding": "AI" },
-  "assets": {
-    "directory": "./frontend",
-    "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/robots.txt", "/sitemap.xml"]
-  },
-  "observability": { "enabled": true }
-}
+{"$schema":"https://developers.cloudflare.com/workers/wrangler/configuration/schema.json","ai":{"binding":"AI"},"assets":{"binding":"ASSETS","directory":"./frontend","run_worker_first":["/api/*","/robots.txt","/sitemap.xml"]},"compatibility_date":"2026-11-28","kv_namespaces":[{"binding":"FORMSAATHI_CACHE","id":"REPLACE_WITH_KV_NAMESPACE_ID"}],"main":"worker.js","name":"formsaathi-ai","observability":{"enabled":true},"workers_dev":true}
