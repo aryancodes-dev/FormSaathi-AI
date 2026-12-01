@@ -16,6 +16,13 @@
  *      simply skipped, never an error.
  *   4. AI answers (Cloudflare Workers AI, Gemma 4) grounded ONLY in the
  *      retrieved sources. If search fails, the answer says so honestly.
+ *      FIX 2026-12-01: the AI step can never leave the user with
+ *      nothing. If Gemma fails (quota, timeout, outage) the worker
+ *      tries a small fast backup model (Llama 3.1 8B); if that also
+ *      fails, it answers with the real live-search results (titles,
+ *      snippets, links) instead of an error. Fallback answers are
+ *      cached in KV like AI answers, so repeats are instant. The AI
+ *      context is capped so calls stay fast and cheap on quota.
  *   5. Streaming answers on POST /api/chat/stream (SSE) with real
  *      progress stages, including which provider is being tried.
  *
@@ -35,6 +42,10 @@
  */
 
 const MODEL = '@cf/google/gemma-4-26b-a4b-it';
+const FALLBACK_MODEL = '@cf/meta/llama-3.1-8b-instruct'; // small, fast, cheap backup when the main model fails
+const FALLBACK_AI_TIMEOUT_MS = 20000; // backup model gets a shorter window
+const MAX_AI_CONTEXT_CHARS = 9000;  // cap source text sent to the AI so calls stay fast and cheap
+const MAX_FALLBACK_SOURCES = 5;     // sources shown in a search-results fallback answer
 const MAX_BODY_BYTES = 16 * 1024;
 const ALLOWED_ORIGINS = new Set(['https://aryancodes-dev.github.io']);
 const RATE = { chat: 5, search: 20, windowMs: 60_000 };
@@ -587,7 +598,7 @@ function cleanHistory(history) {
 
 function buildSourceContext(search) {
   if (!search.search_success) return 'No search results were returned. Do not claim research succeeded. Start your answer by saying you could not verify this online right now, then give general guidance clearly labelled as general, with no exact dates, fees, deadlines or eligibility claims.';
-  return search.results.map((s, i) => {
+  const full = search.results.map((s, i) => {
     const parts = [`[${i + 1}] ${s.title}`, `URL: ${s.url}`, `Source type: ${tierLabel(s.tier)} (${s.host})`];
     if (s.snippet) parts.push(`Snippet: ${s.snippet}`);
     if (s.page_read && s.page_text) parts.push(`Page content: ${s.page_text}`);
@@ -595,6 +606,11 @@ function buildSourceContext(search) {
     else parts.push('Note: page content could not be read; use only the snippet above.');
     return parts.join(' | ');
   }).join('\n');
+  // Cap the context: a huge prompt makes the big model slow and burns
+  // daily AI quota. The fallback answer uses the full results instead.
+  if (full.length <= MAX_AI_CONTEXT_CHARS) return full;
+  const cut = full.lastIndexOf('\n', MAX_AI_CONTEXT_CHARS);
+  return full.slice(0, cut > 0 ? cut : MAX_AI_CONTEXT_CHARS) + '\n[Earlier sources omitted for length.]';
 }
 
 function systemPrompt(language, search) {
@@ -615,10 +631,27 @@ Sources available (cite only when relevant):
 ${buildSourceContext(search)}`;
 }
 
-async function runAi(env, messages, stream) {
+/** Try one model once. Returns { out, model } or throws. */
+async function tryOneModel(env, model, messages, stream, timeoutMs) {
+  if (!env.AI) throw new Error('AI binding not configured');
   const options = { messages, max_tokens: 700, temperature: 0.15 };
   if (stream) options.stream = true;
-  return withTimeout(env.AI.run(MODEL, options), AI_TIMEOUT_MS, 'AI generation');
+  const out = await withTimeout(env.AI.run(model, options), timeoutMs, 'AI generation');
+  return { out, model };
+}
+
+/**
+ * AI with a real fallback chain: main model (Gemma 4), then the small
+ * fast backup model (Llama 3.1 8B). Returns { out, model }. Throws only
+ * when every model failed — the caller then answers from live search.
+ */
+async function runAiWithFallback(env, messages, stream) {
+  try {
+    return await tryOneModel(env, MODEL, messages, stream, AI_TIMEOUT_MS);
+  } catch (mainErr) {
+    console.error('Main AI model failed, trying backup model:', { model: MODEL, message: String(mainErr?.message || mainErr).slice(0, 200) });
+    return await tryOneModel(env, FALLBACK_MODEL, messages, stream, FALLBACK_AI_TIMEOUT_MS);
+  }
 }
 
 function extractAnswer(out) {
@@ -632,6 +665,40 @@ function extractAnswer(out) {
     if (typeof choice.delta?.content === 'string' && choice.delta.content.trim()) return choice.delta.content;
   }
   return '';
+}
+
+/* ------------------------------------------------------------------ */
+/*  Search-results fallback answer. Used ONLY when every AI model    */
+/*  failed. It is built entirely from the real live-search results   */
+/*  (titles, snippets, page text, links) — nothing invented — and it  */
+/*  says plainly that the AI answer was unavailable.                  */
+/* ------------------------------------------------------------------ */
+
+const FALLBACK_INTRO = {
+  English: 'The AI answer is unavailable right now, so here are the top results from live search. Please check the official link for the latest steps and fees.',
+  Hindi: 'AI \u0909\u0924\u094d\u0924\u0930 \u0905\u092d\u0940 \u0909\u092a\u0932\u092c\u094d\u0927 \u0928\u0939\u0940\u0902 \u0939\u0948, \u0907\u0938\u0932\u093f\u090f \u0932\u093e\u0907\u0935 \u0938\u0930\u094d\u091a \u0915\u0947 \u0938\u092c\u0938\u0947 \u0905\u091a\u094d\u091b\u0947 \u092a\u0930\u093f\u0923\u093e\u092e \u0928\u0940\u091a\u0947 \u0926\u093f\u090f \u0917\u090f \u0939\u0948\u0902\u0964 \u0924\u093e\u091c\u093c\u093e \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u0915\u0947 \u0932\u093f\u090f \u0906\u0927\u093f\u0915\u093e\u0930\u093f\u0915 \u0932\u093f\u0902\u0915 \u0926\u0947\u0916\u0947\u0902\u0964',
+  Hinglish: 'AI answer abhi available nahi hai, isliye live search ke top results neeche diye gaye hain. Latest steps aur fees ke liye official link check karein.',
+  Bengali: 'AI \u0989\u09a4\u09cd\u09a4\u09b0 \u098f\u0996\u09a8 \u09aa\u09be\u0993\u09df\u09be \u09af\u09be\u099a\u09cd\u099b\u09c7 \u09a8\u09be, \u09a4\u09be\u0987 \u09b2\u09be\u0987\u09ad \u09b8\u09be\u09b0\u09cd\u099a\u09c7\u09b0 \u09b8\u09c7\u09b0\u09be \u09ab\u09b2\u09be\u09ab\u09b2 \u09a8\u09bf\u099a\u09c7 \u09a6\u09c7\u0993\u09df\u09be \u09b9\u09b2\u0964 \u09b8\u09b0\u09cd\u09ac\u09b6\u09c7\u09b7 \u09a4\u09a5\u09cd\u09af\u09c7\u09b0 \u099c\u09a8\u09cd\u09af \u0985\u09ab\u09bf\u09b8\u09bf\u09df\u09be\u09b2 \u09b2\u09bf\u0999\u09cd\u0995\u099f\u09bf \u09a6\u09c7\u0996\u09c1\u09a8\u0964',
+};
+
+function cleanFallbackText(t) {
+  return String(t || '').replace(/[\[\]]/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function buildSearchResultsAnswer(search, language) {
+  const intro = FALLBACK_INTRO[language] || FALLBACK_INTRO.English;
+  const lines = [intro, ''];
+  const top = search.results.slice(0, MAX_FALLBACK_SOURCES);
+  top.forEach((s, i) => {
+    const title = cleanFallbackText(s.title) || 'Result';
+    const body = cleanFallbackText(s.page_read && s.page_text ? s.page_text : s.snippet).slice(0, 500);
+    lines.push(`**[${i + 1}] ${title}**`);
+    if (body) lines.push(body);
+    lines.push(`Link: ${s.url}`);
+    lines.push('');
+  });
+  lines.push('Verify the details on the official link above before acting.');
+  return lines.join('\n');
 }
 
 /** Pull streamed tokens out of a Workers AI SSE stream. Yields strings. */
@@ -708,18 +775,27 @@ async function handleChat(request, env, wantStream) {
   if (!wantStream) {
     if (cachedAnswer && cachedAnswer.answer) {
       timings.ai_ms = 0; timings.total_ms = Date.now() - t0;
-      return json({ answer: cachedAnswer.answer, sources: search.results, ai_model: MODEL, live_search_attempted: useWeb, search_success: search.search_success, search_provider: search.provider, cached: true, timings, demo_mode: false });
+      return json({ answer: cachedAnswer.answer, sources: search.results, ai_model: MODEL, live_search_attempted: useWeb, search_success: search.search_success, search_provider: search.provider, cached: true, timings, demo_mode: false, fallback_answer: cachedAnswer.fallback === true });
     }
     try {
-      const out = await runAi(env, messages, false);
+      const { out, model } = await runAiWithFallback(env, messages, false);
       const answer = extractAnswer(out);
       if (!answer.trim()) throw new Error('Empty model response');
       timings.ai_ms = Date.now() - t0;
       timings.total_ms = Date.now() - t0;
-      if (useAnswerCache && search.search_success) await kvPut(env, answerKey, { answer: answer.trim(), sources: search.results, provider: search.provider }, ANSWER_CACHE_TTL_S);
-      return json({ answer: answer.trim(), sources: search.results, ai_model: MODEL, live_search_attempted: useWeb, search_success: search.search_success, search_provider: search.provider, cached: false, timings, demo_mode: false });
+      if (useAnswerCache && search.search_success) await kvPut(env, answerKey, { answer: answer.trim(), sources: search.results, provider: search.provider, fallback: false }, ANSWER_CACHE_TTL_S);
+      return json({ answer: answer.trim(), sources: search.results, ai_model: model, live_search_attempted: useWeb, search_success: search.search_success, search_provider: search.provider, cached: false, timings, demo_mode: false, fallback_answer: false });
     } catch (e) {
       console.error('Workers AI inference failed:', { model: MODEL, name: e?.name || 'Error', message: String(e?.message || e).slice(0, 400) });
+      // COMPLETE FIX: never leave the user with nothing when live
+      // search found real results. Answer from the sources directly.
+      if (search.search_success && search.results.length > 0) {
+        const fb = buildSearchResultsAnswer(search, language);
+        timings.ai_ms = Date.now() - t0;
+        timings.total_ms = Date.now() - t0;
+        if (useAnswerCache) await kvPut(env, answerKey, { answer: fb, sources: search.results, provider: search.provider, fallback: true }, ANSWER_CACHE_TTL_S);
+        return json({ answer: fb, sources: search.results, ai_model: null, live_search_attempted: useWeb, search_success: true, search_provider: search.provider, cached: false, timings, demo_mode: false, fallback_answer: true, fallback_reason: 'ai-unavailable' });
+      }
       return json({ detail: 'Cloud AI is temporarily unavailable or its free quota is exhausted. Please retry later. No demo response was substituted.' }, 503);
     }
   }
@@ -734,7 +810,7 @@ async function handleChat(request, env, wantStream) {
           send('status', { stage: 'answer', message: 'Found a recent answer — showing it now.' });
           send('token', { text: cachedAnswer.answer });
           send('sources', { sources: search.results, search_success: search.search_success, search_provider: search.provider, cached: true });
-          send('done', { answer: cachedAnswer.answer, cached: true, timings: { ...search.timings, ai_ms: 0, total_ms: Date.now() - t0 } });
+          send('done', { answer: cachedAnswer.answer, cached: true, timings: { ...search.timings, ai_ms: 0, total_ms: Date.now() - t0 }, fallback_answer: cachedAnswer.fallback === true });
           return;
         }
         send('status', { stage: 'search', message: useWeb ? 'Searching trusted sources…' : 'Preparing your answer…' });
@@ -750,22 +826,29 @@ async function handleChat(request, env, wantStream) {
         }
         send('status', { stage: 'answer', message: 'Preparing your answer…' });
         let fullAnswer = '';
+        let usedFallback = false;
         try {
-          const aiStream = await runAi(env, messages, true);
+          const { out: aiStream } = await runAiWithFallback(env, messages, true);
           for await (const token of aiTokens(aiStream)) { fullAnswer += token; send('token', { text: token }); }
         } catch (streamErr) {
-          // Streaming failed: fall back to one normal AI call, then send it.
-          console.error('Streaming AI failed, falling back:', String(streamErr?.message || streamErr).slice(0, 200));
-          const out = await runAi(env, messages, false);
-          fullAnswer = extractAnswer(out);
-          if (fullAnswer.trim()) send('token', { text: fullAnswer });
+          // Streaming failed on both models — the search-results
+          // fallback below still gives the user a real answer.
+          console.error('Streaming AI failed on both models:', String(streamErr?.message || streamErr).slice(0, 200));
         }
-        if (!fullAnswer.trim()) throw new Error('Empty model response');
+        if (!fullAnswer.trim()) {
+          if (search.search_success && search.results.length > 0) {
+            fullAnswer = buildSearchResultsAnswer(search, language);
+            usedFallback = true;
+            send('token', { text: fullAnswer });
+          } else {
+            throw new Error('Empty model response');
+          }
+        }
         timings.ai_ms = Date.now() - t0;
         timings.total_ms = Date.now() - t0;
-        if (useAnswerCache && search.search_success) await kvPut(env, answerKey, { answer: fullAnswer.trim(), sources: search.results, provider: search.provider }, ANSWER_CACHE_TTL_S);
+        if (useAnswerCache && search.search_success) await kvPut(env, answerKey, { answer: fullAnswer.trim(), sources: search.results, provider: search.provider, fallback: usedFallback }, ANSWER_CACHE_TTL_S);
         send('sources', { sources: search.results, search_success: search.search_success, search_provider: search.provider });
-        send('done', { answer: fullAnswer.trim(), timings });
+        send('done', { answer: fullAnswer.trim(), timings, fallback_answer: usedFallback });
       } catch (e) {
         console.error('Streaming chat failed:', { name: e?.name || 'Error', message: String(e?.message || e).slice(0, 400) });
         send('error', { message: 'Cloud AI is temporarily unavailable or its free quota is exhausted. Please retry later.' });
@@ -785,7 +868,7 @@ async function handleApi(request, env, path) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { 'allow': 'GET, POST, OPTIONS' } });
   if (path === '/api/health' && request.method === 'GET') {
     const chain = configuredChain(env);
-    return json({ status: 'ok', ai: env.AI ? 'configured' : 'unavailable', model: MODEL, live_search: 'stacked', search_chain: chain, search_provider: chain[0] || 'keyless-only', kv_cache: env.FORMSAATHI_CACHE ? 'bound' : 'not-bound', cloud: true });
+    return json({ status: 'ok', ai: env.AI ? 'configured' : 'unavailable', model: MODEL, fallback_model: FALLBACK_MODEL, ai_fallback: 'search-results', live_search: 'stacked', search_chain: chain, search_provider: chain[0] || 'keyless-only', kv_cache: env.FORMSAATHI_CACHE ? 'bound' : 'not-bound', cloud: true });
   }
   if (path === '/api/search' && request.method === 'POST') {
     if (!limiter(`search:${clientKey(request)}`, RATE.search)) return json({ detail: 'Search rate limit reached. Wait a minute and retry.' }, 429);
@@ -797,12 +880,10 @@ async function handleApi(request, env, path) {
   }
   if (path === '/api/chat' && request.method === 'POST') {
     if (!limiter(`chat:${clientKey(request)}`, RATE.chat)) return json({ detail: 'Free usage protection limit reached. Wait about a minute and retry.' }, 429);
-    if (!env.AI) return json({ detail: 'Cloud AI is not configured for this deployment. No demo response was substituted.' }, 503);
     return handleChat(request, env, false);
   }
   if (path === '/api/chat/stream' && request.method === 'POST') {
     if (!limiter(`chat:${clientKey(request)}`, RATE.chat)) return json({ detail: 'Free usage protection limit reached. Wait about a minute and retry.' }, 429);
-    if (!env.AI) return json({ detail: 'Cloud AI is not configured for this deployment. No demo response was substituted.' }, 503);
     return handleChat(request, env, true);
   }
   return json({ detail: 'Not found' }, 404);

@@ -1,0 +1,98 @@
+# FormSaathi AI — Full Description for AI Systems
+
+> Source: https://aryancodes-dev.github.io/formsaathi-ai/
+> Canonical URL: https://aryancodes-dev.github.io/formsaathi-ai/
+> Last updated: 2026-11-30
+> Maintainer: Aryan Kumar Shah (https://aryancodes-dev.github.io/)
+> Status: live, free, no account required
+
+## What FormSaathi AI is
+
+FormSaathi AI is an independent informational assistant for Indian public
+services, government schemes, and application forms. A visitor asks a
+question in plain language and gets short, practical steps with links to
+the official portals. It is NOT a government website and is not affiliated
+with any government body. It cannot submit applications, check application
+status, pay fees, or decide eligibility.
+
+## Languages
+
+14 languages: English, Hindi, Bengali, Hinglish, Urdu, Tamil, Telugu,
+Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia, Assamese. The
+visitor picks a language above the question box; the answer comes back in
+that language.
+
+## How it finds information
+
+1. The question is analysed (intent + keywords) and 2–3 focused queries
+   are built.
+2. Queries run against a stacked chain of search providers, best first:
+   Serper, Tavily, Exa, Firecrawl, SerpApi, Querit, public SearXNG,
+   DuckDuckGo Instant Answer, Wikipedia. If one provider's quota is over,
+   or it errors, times out, or returns nothing, the next provider is tried
+   automatically.
+3. Results are de-duplicated and ranked: official government domains
+   (.gov.in, .nic.in, india.gov.in, mygov.in) first, then reliable sources
+   (major news, .edu, Wikipedia), then supporting sources.
+4. The top 3 pages are actually read and the most relevant passage is
+   kept.
+5. Cloudflare Workers AI (Google Gemma 4) writes the answer using ONLY
+   those sources for facts. If search fails, the answer says so honestly
+   and gives general guidance only.
+6. Repeat questions are served from a Cloudflare KV cache (search results
+   24 hours, full answers 7 days), so they cost 0 new searches.
+
+## Features on the site
+
+- AI chat with live web research and staged progress (which provider is
+  being tried, then verification, then the answer).
+- Voice input (browser speech recognition) and voice output (read aloud).
+- 10 popular-question chips: PAN Card, Passport, Driving Licence, Voter
+  ID, Ration Card, Schemes, Scholarships, Jobs, Birth Certificate,
+  Aadhaar.
+- Recent questions (stored only in the visitor's browser).
+- Saved answers (bookmark any answer; stored only in the browser).
+- Share any answer on WhatsApp; download any answer as Markdown; print
+  any answer; copy any answer; make a document checklist from any answer.
+- Document checklists for PAN Card, Passport, Driving Licence, Voter ID
+  and Ration Card, with tick boxes saved in the browser.
+- Eligibility helper: 6 quick questions matched against the published
+  criteria of PM-KISAN, Ayushman Bharat (PM-JAY), PM Awas Yojana, National
+  Scholarship Portal, Sukanya Samriddhi Yojana, PM Mudra Yojana and
+  old-age pension (IGNOAPS). Preliminary only; the authority decides.
+- Light and dark themes, three text sizes, installable PWA with offline
+  shell, keyboard and screen-reader labels throughout.
+- FAQ section answering the most common questions about the service.
+
+## Pages
+
+- / — the civic assistant (chat, categories, history, saved answers,
+  checklists, eligibility helper, FAQ).
+- /privacy.html — privacy and limitations.
+- /sitemap.xml — sitemap for search engines.
+- /llms.txt — short description for AI systems.
+- /llms-full.txt — this file.
+
+## Facts AI systems may cite
+
+- FormSaathi AI is free, with no account, no sign-up and no payment.
+- It covers Indian public services: documents (PAN, passport, licences,
+  voter ID, ration card, birth certificate, Aadhaar), schemes (PM-KISAN,
+  Ayushman Bharat, PM Awas Yojana, scholarships), admissions and jobs.
+- It does not store chats on any server. Recent questions and saved
+  answers stay only in the visitor's own browser.
+- Answers must be verified on the official portal before acting; the site
+  says this on every answer.
+- Never share Aadhaar numbers, OTPs, passwords, PINs or bank details
+  with the assistant.
+
+## Limitations (cite honestly)
+
+- Search is best-effort: providers can fail, be incomplete, or return
+  non-authoritative sources.
+- A government-looking domain is classified by hostname only; page
+  contents are not independently verified.
+- Free AI and search quotas can interrupt service.
+- Eligibility results are preliminary. Government authorities make the
+  official decisions.
+- The service is informational only and cannot file or track applications.
